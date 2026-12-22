@@ -25,14 +25,16 @@ static commandResult_t BH1750_AddDevice(
 static void BH1750_RunFrame(i2cDevice_t *dev)
 {
     i2cDevice_BH1750_t *sensor = (i2cDevice_BH1750_t *)dev;
-    byte data[2];
+    byte data[2] = {0, 0};
 
     // First frame: start continuous high-resolution measurement.
     if (!sensor->initialized) {
+        byte mode = 0x10;
+
         if (DRV_I2C_Begin(dev->addr, dev->busType) != 0)
             return;
 
-        DRV_I2C_WriteBytesSingle((byte[]){0x10}, 1);
+        DRV_I2C_WriteBytesSingle(&mode, 1);
         DRV_I2C_Close();
 
         sensor->initialized = 1;
@@ -83,7 +85,7 @@ static void BH1750_AddDeviceInternal(int busType, int address, int targetChannel
 
     sensor->base.addr = address;
     sensor->base.busType = busType;
-    sensor->base.type = I2CDEV_UNKNOWN;
+    sensor->base.type = I2CDEV_BH1750;
     sensor->base.next = 0;
     sensor->base.runFrame = BH1750_RunFrame;
     sensor->base.channelChange = BH1750_ChannelChange;
@@ -102,6 +104,10 @@ static commandResult_t BH1750_AddDevice(const void *context,
     i2cBusType_t busType;
 
     Tokenizer_TokenizeString(args, 0);
+    if (Tokenizer_GetArgsCount() < 3) {
+        return CMD_RES_NOT_ENOUGH_ARGUMENTS;
+    }
+
     busName = Tokenizer_GetArg(0);
     address = Tokenizer_GetArgInteger(1);
     targetChannel = Tokenizer_GetArgInteger(2);
@@ -112,8 +118,12 @@ static commandResult_t BH1750_AddDevice(const void *context,
     ADDLOG_INFO(LOG_FEATURE_I2C, "BH1750: invalid bus '%s'", busName);
     return CMD_RES_BAD_ARGUMENT;
 }
-if (address < 0x03 || address > 0x77) {
-    ADDLOG_INFO(LOG_FEATURE_I2C, "BH1750: invalid address %d", address);
+if (address != 0x23 && address != 0x5C) {
+    ADDLOG_INFO(LOG_FEATURE_I2C, "BH1750: invalid address 0x%02X", address);
+    return CMD_RES_BAD_ARGUMENT;
+}
+if (targetChannel < 0 || targetChannel >= CHANNEL_MAX) {
+    ADDLOG_INFO(LOG_FEATURE_I2C, "BH1750: invalid target channel %d", targetChannel);
     return CMD_RES_BAD_ARGUMENT;
 }
 if (DRV_I2C_FindDevice(busType, address)) {

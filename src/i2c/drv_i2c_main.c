@@ -49,7 +49,10 @@ void DRV_I2C_WriteBytesSingle(byte *data, int len) {
 		Soft_I2C_Stop(&g_softI2C);
 		return;
 	}
-	// TODO - how to do it in BK I2C?
+#if PLATFORM_BK7231T
+	i2c_operater.op_addr = 0;
+	ddev_write(i2c_hdl, (char*)data, len, (UINT32)&i2c_operater);
+#endif
 }
 void DRV_I2C_WriteBytes(byte addr, byte *data, int len) {
 	if (current_bus == I2C_BUS_SOFT) {
@@ -111,6 +114,10 @@ void DRV_I2C_ReadRawBytes(byte *data, int size)
         Soft_I2C_Stop(&g_softI2C);
         return;
     }
+#if PLATFORM_BK7231T
+	i2c_operater.op_addr = 0;
+	ddev_read(i2c_hdl, (char*)data, size, (UINT32)&i2c_operater);
+#endif
 }
 
 int DRV_I2C_Begin(int dev_adr, int busID) {

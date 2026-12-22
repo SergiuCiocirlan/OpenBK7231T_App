@@ -9,6 +9,7 @@ enum i2cDeviceType_e {
 	I2CDEV_MCP23017,
 	I2CDEV_LCD_PCF8574,
 	I2CDEV_ADS1115,
+	I2CDEV_BH1750,
 }; 
 
 typedef enum i2cBusType_e {
